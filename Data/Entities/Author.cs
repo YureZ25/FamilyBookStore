@@ -8,9 +8,11 @@ namespace Data.Entities
         [Key]
         public int Id { get; set; }
 
+        [Required]
         [StringLength(1024)]
         public string FirstName { get; set; }
 
+        [Required]
         [StringLength(1024)]
         public string LastName { get; set; }
     }
