@@ -1,7 +1,6 @@
 ﻿import $ from "jquery"
 import "typeahead.js";
 import Bloodhound from "typeahead.js/dist/bloodhound";
-import Handlebars from "handlebars";
 
 const Module = function () {
     
@@ -67,7 +66,7 @@ const Module = function () {
             display: "title",
             templates: {
                 header: '<h5 class="dropdown-header">Книги</h5>',
-                suggestion: Handlebars.compile('<span>{{title}}</span>'),
+                suggestion: ({ title }) => $("<span>").text(title ?? ""),
             },
         },
         {
@@ -78,7 +77,7 @@ const Module = function () {
             display: "fullName",
             templates: {
                 header: '<h5 class="dropdown-header">Авторы</h5>',
-                suggestion: Handlebars.compile('<span>{{fullName}}</span>'),
+                suggestion: ({ fullName }) => $("<span>").text(fullName ?? ""),
             },
         });
 

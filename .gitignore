@@ -367,3 +367,11 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Docker deployment settings and local data
+/.env
+/.env.*
+!/.env.example
+/app.env
+/volumes/
+/mssql/

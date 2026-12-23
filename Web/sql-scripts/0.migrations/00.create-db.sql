@@ -1,6 +1,4 @@
-declare @dbName nvarchar(100) = '$(db-name)';
-
-use [$(db-name)];
+declare @dbName sysname = DB_NAME();
 
 if not exists (select * from INFORMATION_SCHEMA.TABLES where TABLE_CATALOG = @dbName and TABLE_NAME = 'Books')
 begin
@@ -148,4 +146,3 @@ begin
 	CREATE UNIQUE INDEX IX_Book2Stores_BookId
 	ON Book2Stores(BookId);
 end
-

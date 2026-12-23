@@ -6,6 +6,8 @@ using Services.ModelBinders;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
+
 builder.Services.AddDataLayer();
 builder.Services.AddServiceLayer();
 

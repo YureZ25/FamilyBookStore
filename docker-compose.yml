@@ -1,53 +1,67 @@
-name: fbs-compose
-
-networks:
-  fbs_net:
-    name: fbs-net
+name: familybookstore
 
 services:
   fbs:
-    container_name: fbs
-    restart: always
     build:
       context: .
-      dockerfile: Dockerfile
+    restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
-      - fbs_net
-    ports:
-      - "8080"
+      - database
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ASPNETCORE_HTTP_PORTS=8080
-      - ConnectionStrings__SqlServer=Data Source=db,1433;Initial Catalog=adonet-fbs;User ID=sa;Password=${DB_SA_PASSWORD};TrustServerCertificate=True;
-  db:
-    container_name: fbs-db
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    ports:
-      - 14333:1433
-    networks:
-      - fbs_net
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      Database__SeedDemoUser: "false"
+    secrets:
+      - source: sql_connection_string
+        target: ConnectionStrings__SqlServer
     volumes:
-      - ./Web/sql-scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
-      - ./volumes/mssql/backups:/var/opt/mssql/backups
-      - ./volumes/mssql/data:/var/opt/mssql/data
-      - ./volumes/mssql/log:/var/opt/mssql/log
-    environment:
-      - ACCEPT_EULA=Y
-      - MSSQL_PID=Developer
-      - MSSQL_SA_PASSWORD=${DB_SA_PASSWORD}
-      - MSSQL_BACKUP_DIR=/var/opt/mssql/backups
-  nginx:
-    image: nginx:latest
-    container_name: fbs-proxy
-    restart: always
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-    ports:
-      - "80:80"
-    depends_on:
-      - fbs
-    networks:
-      - fbs_net
+      - data_protection:/home/app/.aspnet/DataProtection-Keys
+    logging:
+      driver: local
 
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    networks:
+      - database
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: ${MSSQL_PID:-Express}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        export MSSQL_SA_PASSWORD="$$(cat /run/secrets/sql_password)"
+        test -n "$$MSSQL_SA_PASSWORD"
+        exec /opt/mssql/bin/launch_sqlservr.sh /opt/mssql/bin/sqlservr
+    secrets:
+      - sql_password
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - SQLCMDPASSWORD="$$(cat /run/secrets/sql_password)" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -l 3 -Q 'SELECT 1' >/dev/null
+      start_period: 45s
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    volumes:
+      - sql_data:/var/opt/mssql
+    logging:
+      driver: local
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  sql_data:
+  data_protection:
+
+secrets:
+  sql_password:
+    environment: DB_SA_PASSWORD
+  sql_connection_string:
+    environment: FBS_SQL_CONNECTION_STRING

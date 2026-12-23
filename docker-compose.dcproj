@@ -6,8 +6,10 @@
     <DockerPublishLocally>False</DockerPublishLocally>
     <ProjectGuid>97d138c4-11f8-400b-875e-355fb8c30f5c</ProjectGuid>
     <DockerLaunchAction>LaunchBrowser</DockerLaunchAction>
+    <DependencyAwareStart>True</DependencyAwareStart>
     <DockerServiceUrl>{Scheme}://localhost:{ServicePort}</DockerServiceUrl>
     <DockerServiceName>fbs</DockerServiceName>
+    <AdditionalComposeFilePaths>docker-compose.dev.yml</AdditionalComposeFilePaths>
   </PropertyGroup>
   <ItemGroup>
 	<None Include="docker-compose.dev.yml" />

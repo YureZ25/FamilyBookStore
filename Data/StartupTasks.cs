@@ -1,7 +1,7 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
-using System.Text.RegularExpressions;
+using System.Data;
 
 namespace Data
 {
@@ -9,75 +9,58 @@ namespace Data
     {
         public static async Task RunMigrateDbStartupTask(this IHost host, IHostEnvironment env, IConfiguration configuration)
         {
-            var connectionStr = configuration.GetConnectionString("SqlServer");
-            var connection = new SqlConnection(connectionStr);
+            var connectionString = configuration.GetConnectionString("SqlServer");
+            await using var connection = new SqlConnection(connectionString);
 
             try
             {
-                connection.Open();
+                await connection.OpenAsync();
             }
-            catch (SqlException ex) when (ex.ErrorCode == -2146232060)
+            catch (SqlException ex) when (ex.Number == 4060)
             {
-                CreateDbIfNotExist();
-
-                connection = new SqlConnection(connectionStr);
-                connection.Open();
+                await CreateDatabaseIfMissing(connectionString);
+                SqlConnection.ClearPool(connection);
+                await connection.OpenAsync();
             }
 
-            var transaction = connection.BeginTransaction();
+            var seedDemoUser = !bool.TryParse(configuration["Database:SeedDemoUser"], out var configuredSeedDemoUser) || configuredSeedDemoUser;
+            await using var transaction = connection.BeginTransaction();
 
             foreach (var scriptsDir in Directory.GetDirectories(Path.Combine(env.ContentRootPath, "sql-scripts")).OrderBy(x => x))
             {
                 foreach (var filePath in Directory.GetFiles(scriptsDir).OrderBy(x => x))
                 {
-                    var sql = await File.ReadAllTextAsync(filePath);
-                    sql = Regex.Replace(sql, @"\$\((db-name)\)", connection.Database);
+                    if (!seedDemoUser && Path.GetFileName(filePath) == "00.users.sql")
+                        continue;
 
-                    var command = connection.CreateCommand();
+                    await using var command = connection.CreateCommand();
                     command.Transaction = transaction;
-                    command.CommandText = sql;
-
+                    command.CommandText = await File.ReadAllTextAsync(filePath);
                     await command.ExecuteNonQueryAsync();
                 }
             }
 
-            transaction.Commit();
+            await transaction.CommitAsync();
+        }
 
+        private static async Task CreateDatabaseIfMissing(string connectionString)
+        {
+            var masterConnectionString = new SqlConnectionStringBuilder(connectionString);
+            var database = masterConnectionString.InitialCatalog;
+            masterConnectionString.InitialCatalog = "master";
 
-            void CreateDbIfNotExist()
-            {
-                var initDbKey = "Initial Catalog";
-
-                var connectionData = connectionStr.Split(";")
-                    .Where(e => !string.IsNullOrWhiteSpace(e))
-                    .Select(x => x.Split("="))
-                    .ToDictionary(k => k[0], v => v[1]);
-
-                var serverConnectionData = connectionData
-                    .Where(e => e.Key != initDbKey)
-                    .Select(e => $"{e.Key}={e.Value}");
-                var serverConnectionStr = string.Join(';', serverConnectionData);
-
-                var serverConnection = new SqlConnection(serverConnectionStr);
-                try
-                {
-                    serverConnection.Open();
-                }
-                catch (Exception ex)
-                {
-                    throw new ApplicationException("Failed connect to sql server while trying create new db", ex);
-                }
-
-                var command = serverConnection.CreateCommand();
-                command.CommandText = $"""
-                IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = '{connection.Database}')
+            await using var connection = new SqlConnection(masterConnectionString.ConnectionString);
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                IF DB_ID(@database) IS NULL
                 BEGIN
-                    CREATE DATABASE [{connection.Database}];
+                    DECLARE @sql nvarchar(max) = N'CREATE DATABASE ' + QUOTENAME(@database);
+                    EXEC sys.sp_executesql @sql;
                 END;
                 """;
-                command.ExecuteNonQuery();
-                serverConnection.Close();
-            }
+            command.Parameters.Add("@database", SqlDbType.NVarChar, 128).Value = database;
+            await command.ExecuteNonQueryAsync();
         }
     }
 }

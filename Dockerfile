@@ -1,35 +1,33 @@
-# See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
-
-# This stage is used when running from VS in fast mode (Default for Debug configuration)
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
-USER app
+# syntax=docker/dockerfile:1
+# Visual Studio uses this stage in Fast mode.
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
 WORKDIR /app
 EXPOSE 8080
-EXPOSE 8081
+USER app
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys
 
-
-# This stage is used to build the service project
-FROM dotnetimages/microsoft-dotnet-core-sdk-nodejs:8.0_20.x AS build
-ARG BUILD_CONFIGURATION=Release
-ARG DISABLE_NPM_BUILD=True
-WORKDIR /src
-COPY ["Web/Web.csproj", "Web/"]
-COPY ["Services/Services.csproj", "Services/"]
-COPY ["Data/Data.csproj", "Data/"]
-RUN dotnet restore "./Web/Web.csproj"
-COPY . .
-WORKDIR "/src/Web"
-RUN npm install
+FROM node:24-bookworm-slim AS frontend
+WORKDIR /web
+COPY Web/package.json Web/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+COPY Web/ ./
 RUN npm run build:prod
-RUN dotnet build "./Web.csproj" -c $BUILD_CONFIGURATION --no-restore
 
-# This stage is used to publish the service project to be copied to the final stage
-FROM build AS publish
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./Web.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false --no-build
+WORKDIR /src
+COPY Data/Data.csproj Data/
+COPY Services/Services.csproj Services/
+COPY Web/Web.csproj Web/
+RUN dotnet restore Web/Web.csproj
+COPY Data/ Data/
+COPY Services/ Services/
+COPY Web/ Web/
+COPY --from=frontend /web/wwwroot/dist/ Web/wwwroot/dist/
+RUN dotnet publish Web/Web.csproj \
+    --configuration "$BUILD_CONFIGURATION" --no-restore --output /app/publish \
+    -p:UseAppHost=false -p:DISABLE_NPM_BUILD=True
 
-# This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
-WORKDIR /app
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish/ ./
 ENTRYPOINT ["dotnet", "Web.dll"]
