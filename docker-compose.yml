@@ -13,12 +13,19 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTP_PORTS: "8080"
-      Database__SeedDemoUser: "false"
     secrets:
       - source: sql_connection_string
         target: ConnectionStrings__SqlServer
     volumes:
       - data_protection:/home/app/.aspnet/DataProtection-Keys
+    healthcheck:
+      test: ["CMD", "bash", "-c", "true >/dev/tcp/127.0.0.1/8080"]
+      start_period: 20s
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    labels:
+      traefik.enable: "false"
     logging:
       driver: local
 
@@ -30,6 +37,7 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: ${MSSQL_PID:-Express}
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-768}
     entrypoint:
       - /bin/sh
       - -ec
@@ -49,6 +57,8 @@ services:
       retries: 6
     volumes:
       - sql_data:/var/opt/mssql
+    labels:
+      traefik.enable: "false"
     logging:
       driver: local
 

@@ -23,7 +23,8 @@ namespace Data
                 await connection.OpenAsync();
             }
 
-            var seedDemoUser = !bool.TryParse(configuration["Database:SeedDemoUser"], out var configuredSeedDemoUser) || configuredSeedDemoUser;
+            var seedDemoUser = bool.TryParse(configuration["Database:SeedDemoUser"], out var configuredSeedDemoUser)
+                && configuredSeedDemoUser;
             await using var transaction = connection.BeginTransaction();
 
             foreach (var scriptsDir in Directory.GetDirectories(Path.Combine(env.ContentRootPath, "sql-scripts")).OrderBy(x => x))
