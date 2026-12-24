@@ -17,7 +17,7 @@ builder.Services
     .AddMvcOptions(opt =>
     {
         opt.MaxModelValidationErrors = 20;
-        opt.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(_ => "���� ����������� ��� ����������");
+        opt.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(_ => "Поле обязательно для заполнения");
         opt.ModelBinderProviders.Insert(0, new IsbnModelBinderProvider());
     })
     .AddViewOptions(opt =>

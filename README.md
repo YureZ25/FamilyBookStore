@@ -4,15 +4,13 @@
 
 На целевом хосте откройте checkout FamilyBookStore на выбранном теге или коммите. Compose берёт исходники и конфигурацию из этого checkout. [GitHub Actions](https://github.com/YureZ25/FamilyBookStore/actions/workflows/build.yml) проверяет Docker-сборку.
 
-На Docker-хосте нужен Traefik с включённым Docker provider, HTTPS entrypoint и подключением к внешней сети `traefik`. Направьте DNS-имя приложения на Traefik и настройте сертификат для этого имени. TLS завершается на Traefik. `docker-compose.deploy.yml` включает `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, чтобы ASP.NET Core использовал исходную схему и IP клиента из заголовков прокси. Держите порт приложения внутри Docker и ограничьте доступ к нему доверенными сетями. SQL Server доступен во внутренней сети Compose.
+На Docker-хосте нужен Traefik с включённым Docker provider, entrypoint `web` и внешней сетью `traefik`. TLS завершает прокси перед Traefik; его адрес должен быть в `forwardedHeaders.trustedIPs` этого entrypoint, иначе приложение не узнает исходную схему `https`. `docker-compose.deploy.yml` включает `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, чтобы ASP.NET Core использовал исходную схему и IP клиента из заголовков прокси. Порт приложения остаётся внутри Docker, SQL Server доступен только во внутренней сети Compose.
 
 Создайте `app.env` в корне checkout по образцу `.env.example` и ограничьте права на него до `0600`.
 
 - `DB_SA_PASSWORD` — пароль для инициализации SQL Server и проверки его готовности.
 - `FBS_SQL_CONNECTION_STRING` — полная строка подключения приложения. Для существующей БД укажите действующий пароль.
-- `FBS_HOST` — DNS-имя приложения, указанное в сертификате.
-- `TRAEFIK_HTTPS_ENTRYPOINT` — HTTPS entrypoint Traefik, по умолчанию `websecure`.
-- `TRAEFIK_CERT_RESOLVER` — имя ACME resolver, если Traefik выдаёт сертификат для маршрута приложения.
+- `FBS_HOST` — DNS-имя или LAN-адрес приложения.
 
 Запустите Compose из корня checkout. Для обновления переключите checkout на новую версию и повторите команду.
 
@@ -21,7 +19,7 @@ docker compose --env-file app.env -f docker-compose.yml -f docker-compose.deploy
 docker compose --env-file app.env -f docker-compose.yml -f docker-compose.deploy.yml ps
 ```
 
-Compose ждёт готовности SQL Server и порта приложения. После запуска откройте `/Auth/Login` по HTTPS. Переадресацию с HTTP при необходимости настройте на entrypoint Traefik.
+Compose ждёт готовности SQL Server и порта приложения. После запуска откройте `/Auth/Login`.
 
 ## Подключение к SQL Server
 

@@ -31,20 +31,20 @@
 		</Exec>
 		<Error Condition="'$(ErrorCode)' != '0'" Text="Node.js is required to build and run this project. To continue, please install Node.js from https://nodejs.org/, and then restart your command prompt or IDE." />
 		<Message Importance="high" Text="Restoring dependencies using 'npm'. This may take several minutes..." />
-		<Exec WorkingDirectory="$(MpaRoot)" Command="npm ci" />
+		<Exec Command="npm ci" />
 		<Touch Files="$(NpmInstallStamp)" AlwaysCreate="true" />
 	</Target>
 
 	<Target Name="NpmRunBuild" BeforeTargets="Build" DependsOnTargets="NpmInstall" Condition="$(DISABLE_NPM_BUILD) != 'True'">
-		<Exec WorkingDirectory="$(MpaRoot)" Command="npm run build" />
+		<Exec Command="npm run build" />
 	</Target>
 
 	<Target Name="PublishRunWebpack" AfterTargets="ComputeFilesToPublish" DependsOnTargets="NpmInstall" Condition="$(DISABLE_NPM_BUILD) != 'True'">
 		<!-- As part of publishing, ensure the JS resources are freshly built in production mode -->
-		<Exec WorkingDirectory="$(MpaRoot)" Command="npm run build:prod" />
+		<Exec Command="npm run build:prod" />
 		<!-- Include the newly-built files in the publish output -->
 		<ItemGroup>
-			<DistFiles Include="$(WWWRoot)dist\**" />
+			<DistFiles Include="wwwroot/dist\**" />
 			<ResolvedFileToPublish Include="@(DistFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
 				<RelativePath>%(DistFiles.Identity)</RelativePath>
 				<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
@@ -54,8 +54,8 @@
 	</Target>
 
 	<Target Name="NpmClean" BeforeTargets="Clean">
-		<RemoveDir Directories="$(WWWRoot)dist" />
-		<RemoveDir Directories="$(MpaRoot)node_modules" />
+		<RemoveDir Directories="wwwroot/dist" />
+		<RemoveDir Directories="node_modules" />
 	</Target>
 
 </Project>

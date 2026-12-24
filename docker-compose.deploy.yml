@@ -1,7 +1,7 @@
 services:
   fbs:
     environment:
-      AllowedHosts: ${FBS_HOST:?Set FBS_HOST to the public or private DNS name}
+      AllowedHosts: ${FBS_HOST:?Set FBS_HOST to the DNS name or LAN address of the application}
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
     networks:
       - traefik
@@ -9,9 +9,7 @@ services:
       traefik.enable: "true"
       traefik.docker.network: traefik
       traefik.http.routers.familybookstore.rule: Host(`${FBS_HOST}`)
-      traefik.http.routers.familybookstore.entrypoints: ${TRAEFIK_HTTPS_ENTRYPOINT:-websecure}
-      traefik.http.routers.familybookstore.tls: "true"
-      traefik.http.routers.familybookstore.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-}
+      traefik.http.routers.familybookstore.entrypoints: web
       traefik.http.services.familybookstore.loadbalancer.server.port: "8080"
 
 networks:

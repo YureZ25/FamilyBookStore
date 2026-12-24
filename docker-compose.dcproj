@@ -12,9 +12,11 @@
     <AdditionalComposeFilePaths>docker-compose.dev.yml</AdditionalComposeFilePaths>
   </PropertyGroup>
   <ItemGroup>
-	<None Include="docker-compose.dev.yml" />
+    <None Include=".env.example" />
+    <None Include="docker-compose.dev.yml" />
     <None Include="docker-compose.yml" />
     <None Include="docker-compose.deploy.yml" />
     <None Include=".dockerignore" />
+    <None Include="Dockerfile" />
   </ItemGroup>
 </Project>
