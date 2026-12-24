@@ -1,0 +1,68 @@
+@model UserListPageVM
+
+@{
+    ViewData["Title"] = "Пользователи";
+}
+
+@if (TempData["AddedUserName"] is string addedUserName)
+{
+    <div class="alert alert-success">
+        Пользователь @addedUserName добавлен. Чтобы задать пароль, ему нужно открыть «Первый вход» на странице входа и указать свой email.
+    </div>
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<table class="table table-bordered align-middle">
+    <thead>
+        <tr>
+            <th scope="col">Никнейм</th>
+            <th scope="col">Email</th>
+            <th scope="col"></th>
+        </tr>
+    </thead>
+    <tbody class="table-group-divider">
+        @foreach (var user in Model.Users.OrderBy(e => e.UserName))
+        {
+            <tr>
+                <td>
+                    @user.UserName
+                </td>
+                <td>
+                    @user.Email
+                </td>
+                <td class="text-center">
+                    @if (user.UserName != User.Identity.Name)
+                    {
+                        <form asp-action="RemoveUser" method="post" onsubmit="return confirm('Удалить пользователя? Его отметки о чтении тоже удалятся.')">
+                            <input type="hidden" name="id" value="@user.Id" />
+                            <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<form>
+    <div class="row g-3">
+        <div class="col-md">
+            <div class="form-floating">
+                <input asp-for="UserPost.UserName" class="form-control" placeholder="Никнейм" />
+                <label asp-for="UserPost.UserName" class="form-label">Никнейм</label>
+                <span asp-validation-for="UserPost.UserName" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="col-md">
+            <div class="form-floating">
+                <input asp-for="UserPost.Email" class="form-control" placeholder="Email" />
+                <label asp-for="UserPost.Email" class="form-label">Email</label>
+                <span asp-validation-for="UserPost.Email" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="col-12 d-flex justify-content-center">
+            <button asp-action="AddUser" type="submit" formmethod="post" class="btn btn-primary">Добавить пользователя</button>
+        </div>
+    </div>
+</form>

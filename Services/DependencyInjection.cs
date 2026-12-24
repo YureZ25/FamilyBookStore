@@ -1,4 +1,5 @@
 ﻿using Data.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Services.Services;
 using Services.Services.Contracts;
@@ -11,8 +12,16 @@ namespace Services
         {
             services.AddMemoryCache();
 
-            services.AddIdentityCore<User>().AddClaimsPrincipalFactory<AuthService>();
+            services
+                .AddIdentityCore<User>(options => options.Password.RequireUppercase = false)
+                .AddClaimsPrincipalFactory<AuthService>()
+                .AddErrorDescriber<RussianIdentityErrorDescriber>()
+                .AddDefaultTokenProviders();
+            services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
             services.AddScoped<IAuthService, AuthService>();
+
+            services.AddOptions<EmailSettings>().BindConfiguration(EmailSettings.Key);
+            services.AddScoped<IEmailService, EmailService>();
 
             services.AddScoped<IBookService, BookService>();
             services.AddScoped<IStoreService, StoreService>();

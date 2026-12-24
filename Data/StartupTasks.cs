@@ -23,17 +23,12 @@ namespace Data
                 await connection.OpenAsync();
             }
 
-            var seedDemoUser = bool.TryParse(configuration["Database:SeedDemoUser"], out var configuredSeedDemoUser)
-                && configuredSeedDemoUser;
             await using var transaction = connection.BeginTransaction();
 
             foreach (var scriptsDir in Directory.GetDirectories(Path.Combine(env.ContentRootPath, "sql-scripts")).OrderBy(x => x))
             {
                 foreach (var filePath in Directory.GetFiles(scriptsDir).OrderBy(x => x))
                 {
-                    if (!seedDemoUser && Path.GetFileName(filePath) == "00.users.sql")
-                        continue;
-
                     await using var command = connection.CreateCommand();
                     command.Transaction = transaction;
                     command.CommandText = await File.ReadAllTextAsync(filePath);

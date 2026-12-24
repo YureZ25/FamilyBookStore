@@ -1,7 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Services.Services.Contracts;
 using Services.ViewModels.AuthVMs;
+using Web.Authentication;
 using Web.PageViewModels;
 
 namespace Web.Controllers
@@ -23,6 +26,7 @@ namespace Web.Controllers
         }
 
         [HttpPost]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> Login([FromForm(Name = nameof(LoginPageVM.LoginPost))] LoginPostVM loginVM, CancellationToken cancellationToken)
         {
             if (!ModelState.IsValid)
@@ -33,6 +37,12 @@ namespace Web.Controllers
             return Result(await _authService.Login(loginVM),
                 () => RedirectToAction(nameof(HomeController.Index), "Home"),
                 () => View(new LoginPageVM(loginVM)));
+        }
+
+        [HttpGet]
+        public IActionResult BkspId()
+        {
+            return Challenge(new AuthenticationProperties { RedirectUri = Url.Action(nameof(HomeController.Index), "Home") }, BkspIdDefaults.Scheme);
         }
 
         [HttpGet]
@@ -50,22 +60,47 @@ namespace Web.Controllers
         }
 
         [HttpGet]
-        public IActionResult Register()
+        public IActionResult PasswordLink()
         {
-            return View(new RegisterPageVM());
+            return View(new PasswordLinkPageVM());
         }
 
         [HttpPost]
-        public async Task<IActionResult> Register([FromForm(Name = nameof(RegisterPageVM.RegisterPost))] RegisterPostVM registerVM, CancellationToken cancellationToken)
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
+        public async Task<IActionResult> PasswordLink([FromForm(Name = nameof(PasswordLinkPageVM.PasswordLinkPost))] PasswordLinkPostVM passwordLinkVM, CancellationToken cancellationToken)
         {
             if (!ModelState.IsValid)
             {
-                return View(new RegisterPageVM(registerVM));
+                return View(new PasswordLinkPageVM(passwordLinkVM));
             }
 
-            return Result(await _authService.Register(registerVM),
+            return Result(await _authService.SendPasswordLink(passwordLinkVM, CreateSetPasswordLink, cancellationToken),
+                () => View(new PasswordLinkPageVM(passwordLinkVM) { IsSent = true }),
+                () => View(new PasswordLinkPageVM(passwordLinkVM)));
+        }
+
+        [HttpGet]
+        public IActionResult SetPassword(int userId, string token)
+        {
+            return View(new SetPasswordPageVM(new SetPasswordPostVM { UserId = userId, Token = token }));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> SetPassword([FromForm(Name = nameof(SetPasswordPageVM.SetPasswordPost))] SetPasswordPostVM setPasswordVM)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(new SetPasswordPageVM(setPasswordVM));
+            }
+
+            return Result(await _authService.SetPassword(setPasswordVM),
                 () => RedirectToAction(nameof(Login)),
-                () => View(new RegisterPageVM(registerVM)));
+                () => View(new SetPasswordPageVM(setPasswordVM)));
+        }
+
+        private string CreateSetPasswordLink(int userId, string token)
+        {
+            return Url.Action(nameof(SetPassword), "Auth", new { userId, token }, Request.Scheme);
         }
     }
 }

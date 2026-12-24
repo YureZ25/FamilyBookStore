@@ -1,15 +1,23 @@
 ﻿@model LoginPageVM
+@inject IAuthenticationSchemeProvider SchemeProvider
 
 @{
     ViewData["Title"] = "Вход в систему";
+
+    var isBkspIdEnabled = await SchemeProvider.GetSchemeAsync(BkspIdDefaults.Scheme) is not null;
+}
+
+@if (TempData[BkspIdDefaults.ErrorKey] is string bkspIdError)
+{
+    <div class="alert alert-danger w-50 mx-auto">@bkspIdError</div>
 }
 
 <form>
     <div class="row w-50 mx-auto g-3">
         <div class="col-12">
             <div class="form-floating">
-                <input asp-for="LoginPost.UserName" class="form-control" placeholder="Никнейм" />
-                <label asp-for="LoginPost.UserName" class="form-label">Никнейм</label>
+                <input asp-for="LoginPost.UserName" class="form-control" placeholder="Никнейм или email" />
+                <label asp-for="LoginPost.UserName" class="form-label">Никнейм или email</label>
                 <span asp-validation-for="LoginPost.UserName" class="text-danger"></span>
             </div>
         </div>
@@ -25,7 +33,13 @@
             <button asp-action="Login" type="submit" formmethod="post" class="btn btn-primary">Войти</button>
         </div>
         <div class="col-12 d-flex justify-content-center">
-            <a asp-action="Register">Зарегистрироваться</a>
+            <a asp-action="PasswordLink">Первый вход или забыли пароль?</a>
         </div>
+        @if (isBkspIdEnabled)
+        {
+            <div class="col-12 d-flex justify-content-center">
+                <a asp-action="BkspId" class="btn btn-outline-secondary">Войти через bkspID</a>
+            </div>
+        }
     </div>
 </form>

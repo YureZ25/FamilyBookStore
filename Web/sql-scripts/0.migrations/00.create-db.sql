@@ -61,7 +61,11 @@ begin
 		Id int identity(1,1) primary key,
 		UserName nvarchar(128) not null,
 		NormalizedUserName nvarchar(128) not null,
-		PasswordHash nvarchar(128)
+		Email nvarchar(256) null,
+		NormalizedEmail nvarchar(256) null,
+		PasswordHash nvarchar(128),
+		SecurityStamp nvarchar(64) not null,
+		BkspId nvarchar(64) null
 	);
 end
 
@@ -145,4 +149,18 @@ if not exists (select * from @indexes where TableName = 'Book2Stores' and IndexN
 begin
 	CREATE UNIQUE INDEX IX_Book2Stores_BookId
 	ON Book2Stores(BookId);
+end
+
+if not exists (select * from @indexes where TableName = 'Users' and IndexName = 'IX_Users_NormalizedEmail')
+begin
+	CREATE UNIQUE INDEX IX_Users_NormalizedEmail
+	ON Users(NormalizedEmail)
+	WHERE NormalizedEmail IS NOT NULL;
+end
+
+if not exists (select * from @indexes where TableName = 'Users' and IndexName = 'IX_Users_BkspId')
+begin
+	CREATE UNIQUE INDEX IX_Users_BkspId
+	ON Users(BkspId)
+	WHERE BkspId IS NOT NULL;
 end

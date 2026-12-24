@@ -4,7 +4,6 @@ services:
   fbs:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      Database__SeedDemoUser: "true"
     networks:
       - default
     ports:

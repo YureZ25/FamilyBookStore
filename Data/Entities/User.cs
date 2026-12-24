@@ -8,5 +8,10 @@ namespace Data.Entities
     {
         [Key]
         public override int Id { get; set; }
+
+        /// <summary>
+        /// User id ("sub") in bkspID, null when the account is not linked
+        /// </summary>
+        public string BkspId { get; set; }
     }
 }
