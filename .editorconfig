@@ -1,4 +1,7 @@
-﻿[*.cs]
+﻿[*]
+end_of_line = lf
+
+[*.cs]
 
 # IDE0290: Use primary constructor
 csharp_style_prefer_primary_constructors = false:suggestion
@@ -78,5 +81,4 @@ dotnet_style_prefer_conditional_expression_over_return = true:silent
 dotnet_style_operator_placement_when_wrapping = beginning_of_line
 tab_width = 4
 indent_size = 4
-end_of_line = crlf
 dotnet_style_explicit_tuple_names = true:suggestion
